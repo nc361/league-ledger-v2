@@ -141,7 +141,7 @@ async function handleFavoriteToggle(btn) {
     });
     const data = await res.json();
     if (!res.ok) {
-        alert(data.detail || "Could not update favorite.");
+        alert(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || "Could not update favorite."));
         return;
     }
     const key = favKey(payload.sport, payload.entity_type, payload.entity_id);
@@ -478,7 +478,7 @@ async function renderFavoritesHub(hub) {
     };
 
     if (!favs.length) {
-        hub.innerHTML = `<div class="data-box"><p>No favorites saved yet. Click the ☆ star on any player or team card inside NBA, NFL, or WNBA to pin them here.</p></div>`;
+        hub.innerHTML = `<div class="data-box"><p>No favorites saved yet. Click the ☆ star on any player or team card inside NHL, MLB, or MLS to pin them here.</p></div>`;
         return;
     }
 

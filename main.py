@@ -289,7 +289,7 @@ def init_stage5_tables():
     conn.execute("""
         CREATE TABLE IF NOT EXISTS favorites (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sport TEXT NOT NULL CHECK (sport IN ('nba', 'nfl', 'wnba')),
+            sport TEXT NOT NULL CHECK (sport IN ('nhl', 'mlb', 'mls')),
             entity_type TEXT NOT NULL CHECK (entity_type IN ('player', 'team')),
             entity_id TEXT NOT NULL,
             display_name TEXT NOT NULL,
@@ -308,7 +308,7 @@ class SettingsUpdate(BaseModel):
     settings: Dict[str, str]
 
 class FavoriteToggle(BaseModel):
-    sport: Literal["nba", "nfl", "wnba"]
+    sport: Literal["nhl", "mlb", "mls"]
     entity_type: Literal["player", "team"]
     entity_id: str
     display_name: str
