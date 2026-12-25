@@ -973,16 +973,23 @@ function renderTeams(hub, league, teams) {
     });
 }
 
+function isPlayerRookie(league, p) {
+    if (league === "mls") {
+        const age = Number(p.bio?.age ?? 99);
+        return age > 0 && age <= 20;
+    }
+    const exp = p.bio?.experience;
+    return exp !== undefined && exp !== null && Number(exp) === 0;
+}
+
 function renderPlayersShell(hub, league, presetTeam = "", presetQuery = "") {
     const teamOptions = cachedTeams.map(
         (t) => `<option value="${t.team_code}" ${t.team_code === presetTeam ? "selected" : ""}>${t.team_code} - ${t.name}</option>`
     ).join("");
 
-    const wnbaFilter = league === "mls"
-        ? `<label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-weight:600;">
+    const wnbaFilter = `<label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer; font-weight:600;">
                <input id="rookies-only-toggle" type="checkbox"> Rookies Only
-           </label>`
-        : "";
+           </label>`;
 
     hub.innerHTML = `
         <div class="filter-bar">
@@ -1013,7 +1020,7 @@ function renderPlayersShell(hub, league, presetTeam = "", presetQuery = "") {
             if (team && p.team_code !== team) return false;
             if (notesOnly && !p.has_note) return false;
             if (injOnly && !p.injury_status) return false;
-            if (rookiesOnly && (p.bio?.experience ?? 0) !== 0) return false;
+            if (rookiesOnly && !isPlayerRookie(league, p)) return false;
             if (q && !p.full_name.toLowerCase().includes(q) && !(p.position || "").toLowerCase().includes(q)) return false;
             return true;
         });
@@ -1130,47 +1137,17 @@ function renderPlayerCards(container, league, players) {
         const customRole = p.overrides?.role_tag || "";
         const injured = Boolean(p.injury_status);
         const expYears = p.bio?.experience ?? 0;
-        const isRookie = expYears === 0;
-
-        const lastCollegeGame = p.overrides?.last_college_game || p.bio?.last_college_game || "";
-        const offseasonLeague = p.overrides?.offseason_league || p.bio?.offseason_league || "";
+        const isRookie = isPlayerRookie(league, p);
 
         const teammatesInjured = cachedPlayers.filter(
             (tm) => tm.team_code === p.team_code && tm.injury_status && tm.player_ext_id !== p.player_ext_id
         );
 
-        let wnbaHeaderBadge = "";
-        let wnbaWorkloadBlock = "";
-
-        if (league === "mls") {
-            if (isRookie) {
-                wnbaHeaderBadge = `<span class="pos-pill" style="background:#065f46; color:#ecfdf5;">ROOKIE</span>`;
-                wnbaWorkloadBlock = `
-                    <div style="background:rgba(6,95,70,0.22); padding:0.5rem; border-radius:6px; border:1px solid rgba(255,255,255,0.12);">
-                        <div><strong>Rookie (${p.bio?.college || "College"}):</strong> Last College Game: <strong>${lastCollegeGame || "Not set"}</strong></div>
-                        <div class="inline-edit-row" style="margin-top:0.4rem;">
-                            <input class="ledger-input override-input" data-pid="${p.player_ext_id}" data-field="last_college_game" placeholder="Last college game (e.g. Apr 6, 2026)" value="${lastCollegeGame}">
-                            <button class="neutral-btn mini-btn save-override-btn" data-pid="${p.player_ext_id}" data-field="last_college_game" type="button">Save Date</button>
-                        </div>
-                    </div>
-                `;
-            } else {
-                if (offseasonLeague) {
-                    wnbaHeaderBadge = `<span class="pos-pill" style="background:#92400e; color:#fef3c7;">${offseasonLeague}</span>`;
-                }
-                wnbaWorkloadBlock = `
-                    <div style="background:rgba(146,64,14,0.2); padding:0.5rem; border-radius:6px; border:1px solid rgba(255,255,255,0.12);">
-                        <div><strong>Off-Season / Unrivaled Workload:</strong> <strong>${offseasonLeague || "None logged"}</strong></div>
-                        <div class="inline-edit-row" style="margin-top:0.4rem;">
-                            <input class="ledger-input override-input" data-pid="${p.player_ext_id}" data-field="offseason_league" placeholder="e.g. Unrivaled, Turkey, EuroLeague" value="${offseasonLeague}">
-                            <button class="neutral-btn mini-btn save-override-btn" data-pid="${p.player_ext_id}" data-field="offseason_league" type="button">Save Workload</button>
-                        </div>
-                    </div>
-                `;
-            }
-        }
-
-        const nflBlock = league === "mlb" ? buildNflRelationalAndWeatherBlock(p) : "";
+        const wnbaHeaderBadge = isRookie
+            ? `<span class="pos-pill" style="background:#065f46; color:#ecfdf5;">ROOKIE</span>`
+            : "";
+        const wnbaWorkloadBlock = "";
+        const nflBlock = "";
 
         return `
             <div class="data-box player-card" data-pid="${p.player_ext_id}">
@@ -1190,7 +1167,7 @@ function renderPlayerCards(container, league, players) {
                 </div>
                 <div class="player-detail-box hidden" id="detail-${p.player_ext_id}">
                     <div>
-                        <strong>Bio:</strong> ${formatHeight(p.bio?.display_height)} &bull; ${formatWeight(p.bio?.display_weight)} &bull; Age ${p.bio?.age || "-"} &bull; ${isRookie ? "Rookie" : `Exp ${expYears} yr`}
+                        <strong>Bio:</strong> ${formatHeight(p.bio?.display_height)} &bull; ${formatWeight(p.bio?.display_weight)} &bull; Age ${p.bio?.age || "-"} &bull; ${isRookie ? "Rookie" : (league === "mls" ? "MLS" : `Exp ${expYears} yr`)}
                     </div>
                     ${buildYtdStatsBlock(p)}
                     ${wnbaWorkloadBlock}
