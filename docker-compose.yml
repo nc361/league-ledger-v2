@@ -1,0 +1,16 @@
+services:
+  league-ledger:
+    build: .
+    container_name: league-ledger-b
+    ports:
+      - "${PUBLIC_PORT:-4181}:${PORT:-4181}"
+    environment:
+      - IN_DOCKER=1
+      - PORT=${PORT:-4181}
+      - PUBLIC_PORT=${PUBLIC_PORT:-4181}
+      - HOST_IP=${HOST_IP:-}
+      - SPORTS_ECOSYSTEM_DIR=/root/.sports_ecosystem
+    volumes:
+      - ./data:/app/data
+      - ~/.sports_ecosystem:/root/.sports_ecosystem
+    restart: unless-stopped
